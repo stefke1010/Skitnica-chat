@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>skitnica.dpdns.org</title>
+    <link rel="stylesheet" href="stil.css">
+</head>
+
+
+<body>
+
+    <div class="naslov">
+        <span>Zabava svaki dan !!! Svi ste dobrodosli.</span>
+    </div>
+
+    <div class="naslov">
+        <img src="galerija/zastave/srbija.png">
+        <img src="galerija/zastave/bosna.png">
+        <img src="galerija/zastave/cg.png">
+        <img src="galerija/zastave/hrvatska.png">
+    </div>
+
+    <div id="random-embed" aria-live="polite"></div>
+
+    <br>
+
+    <div class="linija">
+
+
+        <img src="galerija/linija.png">
+
+
+    </div>
+
+    <br>
+
+    <marquee id="random-marquee" behavior="alternate">
+        Dobrodosli!
+    </marquee>
+
+    <br>
+
+    <div class="linija">
+
+
+        <img src="galerija/linija.png">
+
+
+
+    </div>
+    <br>
+    Ajde da se druzimo
+    <br>
+    <br>
+
+
+    <img class="welcome" src="https://img.glittergfx.com/text/welcome/1ofN-welcome.gif" alt="welcome">
+
+    <br>
+
+    <span>Nick ili ID</span>
+
+    <input type="text">
+
+    <span>Password</span>
+
+    <input type="password">
+
+    <br>
+    <br>
+    [ <button class="ulaz" type="sumbit">Ulaz</button> - <a class="reg" href="registracija.html">Registracija</a> ]
+
+    <br>
+
+    <br>
+
+    <div class="linija">
+
+
+        <img src="galerija/linija.png">
+
+    </div>
+
+    <br>
+    <br>
+
+    <a class="pravila" href="pravila.html">Pravila chata</a>
+
+
+
+    <script>
+        function kreirajEmbedUrl(url) {
+            try {
+                const link = new URL(url, window.location.href);
+                const host = link.hostname.replace(/^www\./, "");
+
+                if (host === "youtu.be") {
+                    return "https://www.youtube-nocookie.com/embed/" + link.pathname.slice(1);
+                }
+
+                if (host === "youtube.com" || host === "m.youtube.com") {
+                    const videoId = link.pathname.startsWith("/embed/")
+                        ? link.pathname.split("/")[2]
+                        : link.searchParams.get("v");
+
+                    if (videoId) {
+                        return "https://www.youtube-nocookie.com/embed/" + videoId;
+                    }
+                }
+
+                if (host === "vimeo.com" && /^\/\d+/.test(link.pathname)) {
+                    return "https://player.vimeo.com/video/" + link.pathname.split("/")[1];
+                }
+
+                return link.href;
+            } catch (greska) {
+                return url;
+            }
+        }
+
+        async function promeniRandomEmbed() {
+            const kontejner = document.getElementById("random-embed");
+
+            try {
+                const odgovor = await fetch("marquee.json", { cache: "no-store" });
+                if (!odgovor.ok) {
+                    throw new Error("Marquee JSON nije pronadjen");
+                }
+
+                const podatak = await odgovor.json();
+                const embedovi = podatak.embeds;
+
+                if (!Array.isArray(embedovi) || embedovi.length === 0) {
+                    kontejner.replaceChildren();
+                    return;
+                }
+
+                const prosliIndeks = Number(sessionStorage.getItem("embedIndex"));
+                let noviIndeks = 0;
+
+                if (embedovi.length > 1) {
+                    do {
+                        noviIndeks = Math.floor(Math.random() * embedovi.length);
+                    } while (noviIndeks === prosliIndeks);
+                }
+
+                sessionStorage.setItem("embedIndex", String(noviIndeks));
+                kontejner.replaceChildren();
+
+                const stavka = embedovi[noviIndeks];
+
+                if (typeof stavka.embed === "string" && stavka.embed.trim()) {
+                    kontejner.innerHTML = stavka.embed;
+                    return;
+                }
+
+                if (typeof stavka.url !== "string" || !stavka.url.trim()) {
+                    return;
+                }
+
+                const iframe = document.createElement("iframe");
+                iframe.src = kreirajEmbedUrl(stavka.url);
+                iframe.title = stavka.title || "Ugradjeni sadrzaj";
+                iframe.width = "420";
+                iframe.height = "236";
+                iframe.loading = "lazy";
+                iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
+                iframe.allowFullscreen = true;
+                kontejner.appendChild(iframe);
+            } catch (greska) {
+                console.error(greska);
+            }
+        }
+
+        async function promeniMarqueeTekst() {
+            const marquee = document.getElementById("random-marquee");
+
+            try {
+                const odgovor = await fetch("marquee.json", { cache: "no-store" });
+                if (!odgovor.ok) {
+                    throw new Error("Marquee JSON nije pronadjen");
+                }
+
+                const podatak = await odgovor.json();
+                const poruke = podatak.marquee;
+
+                if (!Array.isArray(poruke) || poruke.length === 0) {
+                    return;
+                }
+
+                const prosliIndeks = Number(sessionStorage.getItem("marqueeIndex"));
+                let noviIndeks;
+
+                if (poruke.length === 1) {
+                    noviIndeks = 0;
+                } else {
+                    do {
+                        noviIndeks = Math.floor(Math.random() * poruke.length);
+                    } while (noviIndeks === prosliIndeks);
+                }
+
+                marquee.textContent = poruke[noviIndeks];
+                sessionStorage.setItem("marqueeIndex", String(noviIndeks));
+            } catch (greska) {
+                console.error(greska);
+            }
+        }
+
+        promeniMarqueeTekst();
+        promeniRandomEmbed();
+    </script>
+
+</body>
+
+</html>
