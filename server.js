@@ -6,8 +6,17 @@ const { createClient } = require("@libsql/client");
 const app = express();
 app.use(express.json({ limit: "20kb" }));
 
+// Ne dozvoljavamo preuzimanje serverskog koda i konfiguracionih fajlova.
+app.use((req, res, next) => {
+    const zabranjenePutanje = new Set([
+        "/server.js", "/package.json", "/package-lock.json", "/.env.example", "/readme.md"
+    ]);
+    if (zabranjenePutanje.has(req.path.toLowerCase())) return res.sendStatus(404);
+    next();
+});
+
 // Statičke stranice i postojeći CSS/slike iz korena projekta.
-app.use(express.static(__dirname));
+app.use(express.static(__dirname, { dotfiles: "deny" }));
 
 let db;
 let schemaReady;
