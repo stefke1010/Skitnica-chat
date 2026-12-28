@@ -6,6 +6,9 @@ const { createClient } = require("@libsql/client");
 const app = express();
 app.use(express.json({ limit: "20kb" }));
 
+// Statičke stranice i postojeći CSS/slike iz korena projekta.
+app.use(express.static(__dirname));
+
 let db;
 let schemaReady;
 
@@ -259,5 +262,14 @@ app.post("/api/registracija", async (req, res) => {
 app.get("/api/status", (req, res) => {
     res.json({ ok: true, service: "Skitnica chat API" });
 });
+
+const PORT = Number(process.env.PORT) || 8080;
+
+// Wasmer Edge prosleđuje HTTP zahteve na port aplikacije.
+if (require.main === module) {
+    app.listen(PORT, "0.0.0.0", () => {
+        console.log(`Skitnica-chat sluša na portu ${PORT}`);
+    });
+}
 
 module.exports = app;
