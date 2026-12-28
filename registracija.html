@@ -200,7 +200,7 @@
                     return;
                 }
 
-                porukaRegistracije.textContent = podatak.poruka;
+                porukaRegistracije.textContent = podatak.poruka + " Tvoj korisnički ID je: " + podatak.id + ". Sačuvaj ovaj ID — njime možeš da se prijaviš umesto nadimka.";
                 forma.reset();
                 forma.hidden = true;
                 proveraNadimka.hidden = false;
