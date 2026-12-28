@@ -29,7 +29,7 @@ async function pripremiBazu() {
     schemaReady = (async () => {
         const baza = getDb();
 
-        await baza.execute(\`
+        await baza.execute(`
             CREATE TABLE IF NOT EXISTS korisnici (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 nick TEXT NOT NULL,
@@ -42,15 +42,15 @@ async function pripremiBazu() {
                 o_sebi TEXT NOT NULL DEFAULT '',
                 created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             )
-        \`);
+        `);
 
-        await baza.execute(\`
+        await baza.execute(`
             CREATE TABLE IF NOT EXISTS sigurnosni_izazovi (
                 id TEXT PRIMARY KEY,
                 odgovor_hash TEXT NOT NULL,
                 istice INTEGER NOT NULL
             )
-        \`);
+        `);
     })().catch((greska) => {
         schemaReady = null;
         throw greska;
@@ -89,8 +89,17 @@ function generisiLozinku() {
 function validanDatum(datum) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(String(datum || ""))) return false;
     const parsed = new Date(datum + "T00:00:00.000Z");
-    return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === datum &&
-        parsed.getTime() <= Date.now();
+    if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== datum) return false;
+
+    const danas = new Date();
+    const rodjendan = new Date(datum + "T00:00:00.000Z");
+    let godine = danas.getUTCFullYear() - rodjendan.getUTCFullYear();
+    const prosaoRodjendan =
+        danas.getUTCMonth() > rodjendan.getUTCMonth() ||
+        (danas.getUTCMonth() === rodjendan.getUTCMonth() && danas.getUTCDate() >= rodjendan.getUTCDate());
+
+    if (!prosaoRodjendan) godine--;
+    return godine >= 13;
 }
 
 app.get("/api/nick/provera", async (req, res) => {
@@ -181,7 +190,7 @@ app.post("/api/registracija", async (req, res) => {
             return res.status(400).json({ poruka: "Izaberite pol." });
         }
         if (!validanDatum(datumRodjenja)) {
-            return res.status(400).json({ poruka: "Unesite ispravan datum rođenja." });
+            return res.status(400).json({ poruka: "Registracija je dostupna osobama od 13 godina naviše. Proverite datum rođenja." });
         }
         if (!["Srbija", "Crna Gora", "Bosna i Hercegovina", "Hrvatska"].includes(drzava)) {
             return res.status(400).json({ poruka: "Izaberite državu sa liste." });
@@ -225,9 +234,9 @@ app.post("/api/registracija", async (req, res) => {
 
         const lozinkaHash = await bcrypt.hash(lozinka, 12);
         await baza.execute({
-            sql: \`INSERT INTO korisnici
+            sql: `INSERT INTO korisnici
                 (nick, nick_key, ime, lozinka_hash, pol, datum_rodjenja, drzava, o_sebi)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)\`,
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
             args: [nick, nickKey, ime, lozinkaHash, pol, datumRodjenja, drzava, oSebi]
         });
 
