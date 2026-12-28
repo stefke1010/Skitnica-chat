@@ -127,3 +127,90 @@ a:hover {
     text-decoration: none;
     border-radius: 5px;
 }
+
+/* Nova početna stranica Skitnica-chat */
+.pocetna-strana {
+    background: #fff4fa;
+    color: #57334b;
+    font-family: Arial, Helvetica, sans-serif;
+    text-align: left;
+    min-height: 100vh;
+}
+.pocetna-strana * { box-sizing: border-box; }
+.pocetna-strana .glavno-zaglavlje {
+    background: linear-gradient(110deg, #ff75b7, #c77bdf);
+    color: #fff;
+    padding: 15px max(22px, calc((100% - 1120px) / 2));
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    flex-wrap: wrap;
+    box-shadow: 0 3px 14px rgba(133, 61, 111, .18);
+}
+.pocetna-strana .brend { display:flex; align-items:center; gap:10px; color:#fff; text-decoration:none; }
+.pocetna-strana .brend-ikona { width:42px; height:42px; display:grid; place-items:center; border-radius:14px; background:#fff; color:#f15aab; font-size:25px; }
+.pocetna-strana .brend-naziv { font-size:23px; font-weight:800; letter-spacing:-.6px; }
+.pocetna-strana .brend-naziv span { display:inline; color:#fff5a6; }
+.pocetna-strana .zaglavlje-poruka { flex:1; text-align:center; font-weight:600; }
+.pocetna-strana .zastave { display:flex; gap:7px; align-items:center; }
+.pocetna-strana .zastave img { width:31px; height:21px; object-fit:cover; border:1px solid rgba(255,255,255,.75); border-radius:3px; }
+.pocetna-strana .sadrzaj { width:min(1120px, calc(100% - 32px)); margin:26px auto; }
+.pocetna-strana .hero-panel { display:grid; grid-template-columns:1.2fr .8fr; gap:28px; align-items:center; padding:34px; border:1px solid #f6d5e8; border-radius:22px; background:linear-gradient(130deg,#ffe0ef,#f3e4ff 70%,#fff0c9); box-shadow:0 8px 26px rgba(128,69,111,.08); overflow:hidden; }
+.pocetna-strana .mali-naslov { color:#d34b96; font-size:11px; font-weight:800; letter-spacing:1.5px; }
+.pocetna-strana .hero-tekst h1 { color:#59324f; font-size:clamp(32px,5vw,51px); line-height:1.08; margin:14px 0; letter-spacing:-1.8px; }
+.pocetna-strana .hero-tekst h1 span { color:#df55a0; display:inline; }
+.pocetna-strana .hero-tekst p { max-width:510px; color:#795c73; line-height:1.7; font-size:16px; }
+.pocetna-strana .hero-ukrasi { margin-top:25px; color:#d66aa9; font-size:25px; letter-spacing:5px; }
+.pocetna-strana .login-kartica { background:#fff; border:1px solid #f4d8e8; border-radius:17px; padding:23px; box-shadow:0 8px 25px rgba(115,62,98,.11); }
+.pocetna-strana .login-naslov { display:flex; gap:12px; align-items:center; margin-bottom:18px; }
+.pocetna-strana .login-ikona { width:43px; height:43px; border-radius:50%; display:grid; place-items:center; background:#ffe5f2; color:#dc579e; font-size:22px; }
+.pocetna-strana .login-naslov h2 { margin:0; color:#57334b; font-size:20px; }
+.pocetna-strana .login-naslov p { margin:4px 0 0; color:#9a7b91; font-size:13px; }
+.pocetna-strana #loginForma label { display:block; margin:12px 0 6px; color:#76566e; font-size:13px; font-weight:700; }
+.pocetna-strana #loginForma input { display:block; width:100%; padding:12px 13px; border:1px solid #e8cddd; border-radius:9px; background:#fffafd; color:#57334b; font:inherit; outline:none; }
+.pocetna-strana #loginForma input:focus { border-color:#e66eae; box-shadow:0 0 0 3px rgba(230,110,174,.13); }
+.pocetna-strana .ulaz { width:100%; margin-top:17px; padding:12px 16px; border:0; border-radius:9px; background:linear-gradient(100deg,#ed67aa,#b879dc); color:#fff; font-weight:800; font-size:15px; cursor:pointer; }
+.pocetna-strana .ulaz span { display:inline; margin-left:6px; }
+.pocetna-strana .login-registracija { text-align:center; color:#90748a; font-size:13px; margin:15px 0 0; }
+.pocetna-strana .reg { display:inline-block; background:transparent; color:#d34b96; padding:0; text-decoration:underline; font-weight:700; }
+.pocetna-strana #porukaPrijave { color:#a33d79; font-size:13px; text-align:center; }
+.pocetna-strana #korisnikPrijavljen { padding:12px; background:#fff3fa; border-radius:10px; }
+.pocetna-strana #odjavaDugme { border:0; padding:9px 14px; border-radius:8px; background:#d95b9f; color:white; cursor:pointer; }
+.pocetna-strana .traka-dobrodoslice { display:flex; align-items:center; gap:12px; margin:18px 0 30px; padding:12px 18px; background:#fff; border:1px solid #f3d7e7; border-radius:12px; color:#d34b96; font-weight:700; }
+.pocetna-strana .traka-dobrodoslice marquee { flex:1; color:#80516f; }
+.pocetna-strana .sekcija { margin:30px 0; }
+.pocetna-strana .sekcija-naslov { display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; }
+.pocetna-strana .sekcija-naslov h2 { margin:5px 0 0; color:#57334b; font-size:24px; }
+.pocetna-strana .naslov-srce { color:#e66eae; font-size:35px; }
+.pocetna-strana .info-mreza { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; }
+.pocetna-strana .info-kartica { padding:22px; border:1px solid #f1d7e6; border-radius:15px; min-height:190px; }
+.pocetna-strana .kartica-roze { background:#fff; }
+.pocetna-strana .kartica-ljubicasta { background:#f5edff; }
+.pocetna-strana .kartica-zuta { background:#fff9df; }
+.pocetna-strana .kartica-ikona { font-size:27px; }
+.pocetna-strana .info-kartica h3 { color:#613d58; margin:13px 0 8px; font-size:17px; }
+.pocetna-strana .info-kartica p { color:#856d7e; line-height:1.6; font-size:14px; margin:0; }
+.pocetna-strana .info-kartica a { display:inline-block; margin-top:12px; color:#c64d91; font-weight:700; font-size:13px; text-decoration:none; }
+.pocetna-strana .embed-kartica { min-height:100px; padding:18px; display:flex; justify-content:center; align-items:center; border:1px solid #f1d7e6; border-radius:15px; background:#fff; color:#98798d; }
+.pocetna-strana .embed-kartica iframe { width:min(560px,100%); aspect-ratio:16/9; border:0; border-radius:10px; }
+.pocetna-strana .donja-traka { display:flex; justify-content:space-between; align-items:center; gap:16px; padding:20px 22px; margin-top:34px; background:#f7e7f2; border-radius:14px; }
+.pocetna-strana .donja-traka strong { color:#6a3c5d; }
+.pocetna-strana .donja-traka p { margin:5px 0 0; color:#92758a; font-size:13px; }
+.pocetna-strana .donja-traka div span { color:#db5a9e; margin-right:7px; }
+.pocetna-strana .pravila { background:#d85b9f; color:white; border-radius:8px; padding:10px 14px; text-decoration:none; }
+.pocetna-strana footer { padding:18px; text-align:center; color:#a18198; font-size:12px; }
+.pocetna-strana button:hover, .pocetna-strana a:hover { filter:brightness(.97); box-shadow:0 3px 10px rgba(190,79,146,.15); }
+@media (max-width:760px) {
+    .pocetna-strana .glavno-zaglavlje { justify-content:center; gap:10px 18px; padding:13px 16px; }
+    .pocetna-strana .zaglavlje-poruka { flex-basis:100%; order:3; font-size:13px; }
+    .pocetna-strana .sadrzaj { width:calc(100% - 22px); margin:14px auto; }
+    .pocetna-strana .hero-panel { grid-template-columns:1fr; padding:22px 17px; gap:20px; }
+    .pocetna-strana .hero-tekst { text-align:center; }
+    .pocetna-strana .hero-tekst p { margin-left:auto; margin-right:auto; }
+    .pocetna-strana .hero-ukrasi { margin-top:12px; }
+    .pocetna-strana .login-kartica { padding:19px; }
+    .pocetna-strana .info-mreza { grid-template-columns:1fr; }
+    .pocetna-strana .info-kartica { min-height:0; }
+    .pocetna-strana .sekcija-naslov h2 { font-size:20px; }
+    .pocetna-strana .donja-traka { align-items:flex-start; }
+}
