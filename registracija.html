@@ -62,7 +62,9 @@
         <br><br>
 
         <h3>Sigurnosni kod</h3>
-        <p id="sigurnosnoPitanje" aria-live="polite">Učitavanje sigurnosnog koda...</p>
+        <p>Prepišite znakove prikazane na slici:</p>
+        <img id="captchaSlika" alt="Sigurnosni kod" width="220" height="70">
+        <br>
         <label for="odgovorKoda">Prepišite odgovor:</label>
         <input type="text" id="odgovorKoda" inputmode="numeric" autocomplete="off" required>
         <input type="hidden" id="izazovId">
@@ -90,7 +92,7 @@
             const podatak = await odgovor.json();
             if (!odgovor.ok) throw new Error(podatak.poruka || "Ne mogu da učitam sigurnosni kod.");
 
-            document.getElementById("sigurnosnoPitanje").textContent = podatak.sigurnosniKod.pitanje;
+            document.getElementById("captchaSlika").src = podatak.sigurnosniKod.captchaSvg;
             document.getElementById("izazovId").value = podatak.sigurnosniKod.id;
             document.getElementById("odgovorKoda").value = "";
             return podatak.generisanaLozinka;
