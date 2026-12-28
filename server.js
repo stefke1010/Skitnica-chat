@@ -258,16 +258,20 @@ app.post("/api/registracija", async (req, res) => {
         }
 
         const lozinkaHash = await bcrypt.hash(lozinka, 12);
-        await baza.execute({
+        const rezultatRegistracije = await baza.execute({
             sql: `INSERT INTO korisnici
                 (nick, nick_key, ime, lozinka_hash, pol, datum_rodjenja, drzava, o_sebi)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
             args: [nick, nickKey, ime, lozinkaHash, pol, datumRodjenja, drzava, oSebi]
         });
 
+        const korisnickiId = Number(rezultatRegistracije.lastInsertRowid);
+
         return res.status(201).json({
             uspesno: true,
-            poruka: "Registracija je uspešno završena. Sada možete da se prijavite."
+            id: korisnickiId,
+            nick,
+            poruka: "Registracija je uspešno završena."
         });
     } catch (greska) {
         console.error("Registracija:", greska);
@@ -311,16 +315,20 @@ app.post("/api/prijava", async (req, res) => {
     try {
         await pripremiBazu();
 
-        const nick = normalizujNick(req.body.nick);
+        const identifikator = normalizujNick(req.body.identifikator ?? req.body.nick);
         const lozinka = String(req.body.lozinka || "");
 
-        if (!nick || !lozinka || lozinka.length > 72) {
-            return res.status(400).json({ poruka: "Unesite nadimak i lozinku." });
+        if (!identifikator || !lozinka || lozinka.length > 72) {
+            return res.status(400).json({ poruka: "Unesite nick ili ID i lozinku." });
         }
 
+        const moguciId = /^\\d+$/.test(identifikator) && Number.isSafeInteger(Number(identifikator))
+            ? Number(identifikator)
+            : -1;
+
         const rezultat = await getDb().execute({
-            sql: "SELECT id, nick, ime, lozinka_hash FROM korisnici WHERE nick_key = ? LIMIT 1",
-            args: [nick.toLocaleLowerCase("sr")]
+            sql: "SELECT id, nick, ime, lozinka_hash FROM korisnici WHERE nick_key = ? OR id = ? LIMIT 1",
+            args: [identifikator.toLocaleLowerCase("sr"), moguciId]
         });
 
         if (!rezultat.rows.length) {
