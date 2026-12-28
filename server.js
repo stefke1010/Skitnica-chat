@@ -41,38 +41,39 @@ async function pripremiBazu() {
     schemaReady = (async () => {
         const baza = getDb();
 
-        await baza.execute(`
-            CREATE TABLE IF NOT EXISTS korisnici (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                nick TEXT NOT NULL,
-                nick_key TEXT NOT NULL UNIQUE,
-                ime TEXT NOT NULL,
-                lozinka_hash TEXT NOT NULL,
-                pol TEXT NOT NULL,
-                datum_rodjenja TEXT NOT NULL,
-                drzava TEXT NOT NULL,
-                o_sebi TEXT NOT NULL DEFAULT '',
-                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-            )
-        `);
-
-        await baza.execute(`
-            CREATE TABLE IF NOT EXISTS sigurnosni_izazovi (
-                id TEXT PRIMARY KEY,
-                odgovor_hash TEXT NOT NULL,
-                istice INTEGER NOT NULL
-            )
-        `);
-
-        await baza.execute(`
-            CREATE TABLE IF NOT EXISTS sesije (
-                token_hash TEXT PRIMARY KEY,
-                korisnik_id INTEGER NOT NULL,
-                istice INTEGER NOT NULL,
-                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                FOREIGN KEY (korisnik_id) REFERENCES korisnici(id) ON DELETE CASCADE
-            )
-        `);
+        // Kreiranje svih tabela u jednom DB pozivu ubrzava prvo pokretanje servera.
+        await baza.batch([
+            `
+                CREATE TABLE IF NOT EXISTS korisnici (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    nick TEXT NOT NULL,
+                    nick_key TEXT NOT NULL UNIQUE,
+                    ime TEXT NOT NULL,
+                    lozinka_hash TEXT NOT NULL,
+                    pol TEXT NOT NULL,
+                    datum_rodjenja TEXT NOT NULL,
+                    drzava TEXT NOT NULL,
+                    o_sebi TEXT NOT NULL DEFAULT '',
+                    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+                )
+            `,
+            `
+                CREATE TABLE IF NOT EXISTS sigurnosni_izazovi (
+                    id TEXT PRIMARY KEY,
+                    odgovor_hash TEXT NOT NULL,
+                    istice INTEGER NOT NULL
+                )
+            `,
+            `
+                CREATE TABLE IF NOT EXISTS sesije (
+                    token_hash TEXT PRIMARY KEY,
+                    korisnik_id INTEGER NOT NULL,
+                    istice INTEGER NOT NULL,
+                    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                    FOREIGN KEY (korisnik_id) REFERENCES korisnici(id) ON DELETE CASCADE
+                )
+            `
+        ], "write");
     })().catch((greska) => {
         schemaReady = null;
         throw greska;
