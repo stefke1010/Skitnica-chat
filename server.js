@@ -322,8 +322,12 @@ function postaviKolacicSesije(res, token, maxAge) {
 }
 
 app.post("/api/prijava", async (req, res) => {
+    const ukupnoStart = Date.now();
+    const vremena = {};
     try {
+        let t = Date.now();
         await pripremiBazu();
+        vremena.pripremaBaze = Date.now() - t;
 
         const identifikator = normalizujNick(req.body.identifikator ?? req.body.nick);
         const lozinka = String(req.body.lozinka || "");
@@ -332,22 +336,28 @@ app.post("/api/prijava", async (req, res) => {
             return res.status(400).json({ poruka: "Unesite nick ili ID i lozinku." });
         }
 
-        const moguciId = /^\d+$/.test(identifikator) && Number.isSafeInteger(Number(identifikator))
+        const moguciId = /^\\d+$/.test(identifikator) && Number.isSafeInteger(Number(identifikator))
             ? Number(identifikator)
             : -1;
 
+        t = Date.now();
         const rezultat = await getDb().execute({
             sql: "SELECT id, nick, ime, lozinka_hash FROM korisnici WHERE nick_key = ? OR id = ? LIMIT 1",
             args: [identifikator.toLocaleLowerCase("sr"), moguciId]
         });
+        vremena.upitKorisnika = Date.now() - t;
 
         if (!rezultat.rows.length) {
+            res.setHeader("Server-Timing", `db-user;dur=${vremena.upitKorisnika}`);
             return res.status(401).json({ poruka: "Nadimak ili lozinka nisu ispravni." });
         }
 
         const korisnik = rezultat.rows[0];
+        t = Date.now();
         const ispravnaLozinka = await bcrypt.compare(lozinka, korisnik.lozinka_hash);
+        vremena.proveraLozinke = Date.now() - t;
         if (!ispravnaLozinka) {
+            res.setHeader("Server-Timing", `db-user;dur=${vremena.upitKorisnika}, bcrypt;dur=${vremena.proveraLozinke}`);
             return res.status(401).json({ poruka: "Nadimak ili lozinka nisu ispravni." });
         }
 
@@ -355,12 +365,19 @@ app.post("/api/prijava", async (req, res) => {
         const tokenHash = hashSesije(token);
         const istice = Math.floor(Date.now() / 1000) + 7 * 24 * 60 * 60;
 
+        t = Date.now();
         await getDb().execute({
             sql: "INSERT INTO sesije (token_hash, korisnik_id, istice) VALUES (?, ?, ?)",
             args: [tokenHash, Number(korisnik.id), istice]
         });
+        vremena.upisSesije = Date.now() - t;
 
         postaviKolacicSesije(res, token, 7 * 24 * 60 * 60);
+        vremena.ukupno = Date.now() - ukupnoStart;
+        res.setHeader("Server-Timing",
+            `db-user;dur=${vremena.upitKorisnika}, bcrypt;dur=${vremena.proveraLozinke}, db-session;dur=${vremena.upisSesije}`);
+        console.log("Vremena prijave (ms):", vremena);
+
         return res.json({
             uspesno: true,
             poruka: "Uspešno ste prijavljeni.",
