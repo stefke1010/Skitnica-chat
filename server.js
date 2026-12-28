@@ -325,7 +325,7 @@ async function proveriLozinku(lozinka, sacuvaniHash) {
     }
 
     // Postojeći bcrypt nalozi se podržavaju i automatski migriraju pri uspešnoj prijavi.
-    if (/^\\$2[aby]\\$/.test(String(sacuvaniHash || ""))) {
+    if (/^\$2[aby]\$/.test(String(sacuvaniHash || ""))) {
         return bcrypt.compare(lozinka, sacuvaniHash);
     }
 
@@ -394,7 +394,7 @@ app.post("/api/prijava", async (req, res) => {
 
         const korisnik = rezultat.rows[0];
         t = Date.now();
-        const stariBcryptHash = /^\\$2[aby]\\$/.test(String(korisnik.lozinka_hash || ""));
+        const stariBcryptHash = /^\$2[aby]\$/.test(String(korisnik.lozinka_hash || ""));
         const ispravnaLozinka = await proveriLozinku(lozinka, korisnik.lozinka_hash);
         vremena.proveraLozinke = Date.now() - t;
         if (!ispravnaLozinka) {
