@@ -133,15 +133,18 @@ app.post("/api/registracija/priprema", async (req, res) => {
     try {
         await pripremiBazu();
 
-        const broj1 = crypto.randomInt(2, 10);
-        const broj2 = crypto.randomInt(2, 10);
-        const sabiranje = crypto.randomInt(0, 2) === 0;
-        const pitanje = sabiranje
-            ? "Koliko je " + broj1 + " + " + broj2 + "?"
-            : "Koliko je " + Math.max(broj1, broj2) + " - " + Math.min(broj1, broj2) + "?";
-        const odgovor = sabiranje ? broj1 + broj2 : Math.abs(broj1 - broj2);
+        const znakovi = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+        let odgovor = "";
+        for (let i = 0; i < 6; i++) odgovor += znakovi[crypto.randomInt(0, znakovi.length)];
+
         const id = crypto.randomUUID();
         const istice = Math.floor(Date.now() / 1000) + 10 * 60;
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="220" height="70" viewBox="0 0 220 70">
+            <rect width="220" height="70" fill="#f3e8ff"/>
+            <path d="M5 20 L215 48 M10 55 L210 12 M15 8 L190 64" stroke="#8b5cf6" stroke-width="2" opacity=".45"/>
+            <text x="110" y="47" text-anchor="middle" font-family="monospace" font-size="32" font-weight="bold" letter-spacing="7" fill="#35105f">${odgovor}</text>
+        </svg>`;
+        const captchaSvg = "data:image/svg+xml;base64," + Buffer.from(svg).toString("base64");
 
         await getDb().execute({
             sql: "INSERT INTO sigurnosni_izazovi (id, odgovor_hash, istice) VALUES (?, ?, ?)",
@@ -155,7 +158,7 @@ app.post("/api/registracija/priprema", async (req, res) => {
 
         return res.json({
             generisanaLozinka: generisiLozinku(),
-            sigurnosniKod: { id, pitanje }
+            sigurnosniKod: { id, captchaSvg }
         });
     } catch (greska) {
         console.error("Priprema registracije:", greska);
