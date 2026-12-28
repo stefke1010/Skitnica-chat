@@ -168,15 +168,16 @@ app.post("/api/registracija/priprema", async (req, res) => {
         </svg>`;
         const captchaSvg = "data:image/svg+xml;base64," + Buffer.from(svg).toString("base64");
 
-        await getDb().execute({
-            sql: "INSERT INTO sigurnosni_izazovi (id, odgovor_hash, istice) VALUES (?, ?, ?)",
-            args: [id, hashOdgovora(id, odgovor), istice]
-        });
-
-        await getDb().execute({
-            sql: "DELETE FROM sigurnosni_izazovi WHERE istice < ?",
-            args: [Math.floor(Date.now() / 1000)]
-        });
+        await getDb().batch([
+            {
+                sql: "INSERT INTO sigurnosni_izazovi (id, odgovor_hash, istice) VALUES (?, ?, ?)",
+                args: [id, hashOdgovora(id, odgovor), istice]
+            },
+            {
+                sql: "DELETE FROM sigurnosni_izazovi WHERE istice < ?",
+                args: [Math.floor(Date.now() / 1000)]
+            }
+        ], "write");
 
         return res.json({
             generisanaLozinka: generisiLozinku(),
@@ -228,10 +229,19 @@ app.post("/api/registracija", async (req, res) => {
         }
 
         const baza = getDb();
-        const izazov = await baza.execute({
-            sql: "SELECT odgovor_hash, istice FROM sigurnosni_izazovi WHERE id = ? LIMIT 1",
-            args: [izazovId]
-        });
+        const nickKey = nick.toLocaleLowerCase("sr");
+
+        // Ova dva nezavisna čitanja idu paralelno umesto jedno za drugim.
+        const [izazov, postoji] = await Promise.all([
+            baza.execute({
+                sql: "SELECT odgovor_hash, istice FROM sigurnosni_izazovi WHERE id = ? LIMIT 1",
+                args: [izazovId]
+            }),
+            baza.execute({
+                sql: "SELECT id FROM korisnici WHERE nick_key = ? LIMIT 1",
+                args: [nickKey]
+            })
+        ]);
 
         if (!izazov.rows.length || Number(izazov.rows[0].istice) < Math.floor(Date.now() / 1000)) {
             return res.status(400).json({ poruka: "Sigurnosni zadatak je istekao. Osvežite ga i pokušajte ponovo." });
@@ -242,15 +252,14 @@ app.post("/api/registracija", async (req, res) => {
             return res.status(400).json({ poruka: "Sigurnosni kod nije tačan." });
         }
 
+        if (postoji.rows.length) {
+            return res.status(409).json({ poruka: "Taj nadimak je u međuvremenu zauzet. Izaberite drugi." });
+        }
+
+        // Sigurnosni izazov troši se tek kada su svi podaci provereni.
         await baza.execute({
             sql: "DELETE FROM sigurnosni_izazovi WHERE id = ?",
             args: [izazovId]
-        });
-
-        const nickKey = nick.toLocaleLowerCase("sr");
-        const postoji = await baza.execute({
-            sql: "SELECT id FROM korisnici WHERE nick_key = ? LIMIT 1",
-            args: [nickKey]
         });
 
         if (postoji.rows.length) {
@@ -322,7 +331,7 @@ app.post("/api/prijava", async (req, res) => {
             return res.status(400).json({ poruka: "Unesite nick ili ID i lozinku." });
         }
 
-        const moguciId = /^\\d+$/.test(identifikator) && Number.isSafeInteger(Number(identifikator))
+        const moguciId = /^\d+$/.test(identifikator) && Number.isSafeInteger(Number(identifikator))
             ? Number(identifikator)
             : -1;
 
