@@ -1,7 +1,7 @@
 const express = require("express");
 const crypto = require("crypto");
 const bcrypt = require("bcryptjs");
-const { createClient } = require("@libsql/client");
+const { createClient } = require("@libsql/client/web");
 
 const app = express();
 app.use(express.json({ limit: "20kb" }));
