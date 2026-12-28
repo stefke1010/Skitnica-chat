@@ -13,14 +13,17 @@
     <br>
     <strong>Lozinka mora imati najmanje 10 znakova. Dobićete automatski generisanu lozinku koju možete da promenite.</strong>
     <br><br>
-    <h2>1. Provera nadimka</h2>
-    <label for="nick">Nick:</label>
-    <input type="text" id="nick" name="nick" minlength="4" maxlength="24" autocomplete="username" required>
-    <button type="button" id="proveriNick">Proveri dostupnost</button>
-    <p id="porukaNick" aria-live="polite"></p>
+    <section id="proveraNadimka">
+        <h2>Provera nadimka</h2>
+        <label for="nick">Nick:</label>
+        <input type="text" id="nick" name="nick" minlength="4" maxlength="24" autocomplete="username" required>
+        <button type="button" id="proveriNick">Proveri dostupnost</button>
+        <p id="porukaNick" aria-live="polite"></p>
+    </section>
 
     <form id="registracijaForma" hidden>
-        <h2>2. Podaci za registraciju</h2>
+        <h2>Podaci za registraciju</h2>
+        <p id="potvrdjenNick"></p>
 
         <label for="ime">Ime:</label>
         <input type="text" id="ime" name="ime" minlength="2" maxlength="50" autocomplete="given-name" required>
@@ -82,6 +85,8 @@
         const proveriDugme = document.getElementById("proveriNick");
         const porukaNick = document.getElementById("porukaNick");
         const forma = document.getElementById("registracijaForma");
+        const proveraNadimka = document.getElementById("proveraNadimka");
+        const potvrdjenNick = document.getElementById("potvrdjenNick");
         const lozinkaInput = document.getElementById("lozinka");
         const porukaRegistracije = document.getElementById("porukaRegistracije");
 
@@ -117,6 +122,8 @@
                 proverenNick = nick;
                 const generisanaLozinka = await pripremiSigurnosniKod();
                 lozinkaInput.value = generisanaLozinka;
+                potvrdjenNick.textContent = "Odabrani nadimak: " + proverenNick;
+                proveraNadimka.hidden = true;
                 forma.hidden = false;
             } catch (greska) {
                 porukaNick.textContent = greska.message || "Došlo je do greške. Pokušajte ponovo.";
@@ -147,6 +154,7 @@
         nickInput.addEventListener("input", () => {
             if (nickInput.value.trim() !== proverenNick) {
                 forma.hidden = true;
+                proveraNadimka.hidden = false;
                 proverenNick = "";
                 porukaNick.textContent = "Ponovo proverite dostupnost novog nadimka.";
             }
@@ -195,9 +203,10 @@
                 porukaRegistracije.textContent = podatak.poruka;
                 forma.reset();
                 forma.hidden = true;
+                proveraNadimka.hidden = false;
                 nickInput.disabled = true;
                 proveriDugme.disabled = true;
-                porukaNick.textContent = "Nadimak: " + proverenNick;
+                porukaNick.textContent = "Registracija je završena za nadimak: " + proverenNick;
                 proverenNick = "";
             } catch (greska) {
                 porukaRegistracije.textContent = "Greška u komunikaciji sa serverom. Pokušajte ponovo.";
