@@ -1,38 +1,208 @@
 <!DOCTYPE html>
 <html lang="sr">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>registracija</title>
+    <title>Registracija - Skitnica chat</title>
     <link rel="stylesheet" href="/stil.css">
 </head>
-
 <body class="page">
-
     <strong>Registracija</strong>
-
     <br>
-
-    <strong>Nick mozete napraviti sa svim slovima i znakovima i brojevima. Minimalno 4 znakova.</strong>
-
+    <strong>Nick možete napraviti slovima, brojevima i dozvoljenim znakovima. Minimalno 4, maksimalno 24 znaka.</strong>
     <br>
+    <strong>Lozinka mora imati najmanje 10 znakova. Dobićete automatski generisanu lozinku koju možete da promenite.</strong>
+    <br><br>
+    <h2>1. Provera nadimka</h2>
+    <label for="nick">Nick:</label>
+    <input type="text" id="nick" name="nick" minlength="4" maxlength="24" autocomplete="username" required>
+    <button type="button" id="proveriNick">Proveri dostupnost</button>
+    <p id="porukaNick" aria-live="polite"></p>
 
-    <strong>Password vam treba minimalno 6 znakova i dozvoljeni znaci su: @, *, -, _.</strong>
+    <form id="registracijaForma" hidden>
+        <h2>2. Podaci za registraciju</h2>
 
-    <br>
-    <br>
-    <br>
-    <h2>Unesite nick za proveru dostupnosti</h2>
+        <label for="ime">Ime:</label>
+        <input type="text" id="ime" name="ime" minlength="2" maxlength="50" autocomplete="given-name" required>
+        <br><br>
 
-    [ <input type="text" id="nick"> ]
+        <label for="lozinka">Lozinka:</label>
+        <input type="password" id="lozinka" name="lozinka" minlength="10" maxlength="72" autocomplete="new-password" required>
+        <button type="button" id="prikaziLozinku">Prikaži lozinku</button>
+        <button type="button" id="novaLozinka">Generiši drugu</button>
+        <p>Sačuvajte lozinku na bezbednom mestu. Možete je obrisati i upisati svoju.</p>
 
-    <br>
-    <br>
-    <button type="sumbit" id="nick">Unesi</button>
+        <label for="pol">Pol:</label>
+        <select id="pol" name="pol" required>
+            <option value="">Izaberite</option>
+            <option value="muski">Muški</option>
+            <option value="zenski">Ženski</option>
+            <option value="drugo">Drugo</option>
+            <option value="ne_zelim">Ne želim da navedem</option>
+        </select>
+        <br><br>
 
+        <label for="datumRodjenja">Datum rođenja:</label>
+        <input type="date" id="datumRodjenja" name="datumRodjenja" autocomplete="bday" required>
+        <br><br>
 
+        <label for="drzava">Država:</label>
+        <select id="drzava" name="drzava" required>
+            <option value="">Izaberite državu</option>
+            <option value="Srbija">Srbija</option>
+            <option value="Crna Gora">Crna Gora</option>
+            <option value="Bosna i Hercegovina">Bosna i Hercegovina</option>
+            <option value="Hrvatska">Hrvatska</option>
+        </select>
+        <br><br>
 
+        <label for="oSebi">Nešto o sebi:</label>
+        <br>
+        <textarea id="oSebi" name="oSebi" maxlength="300" rows="4"></textarea>
+        <br><br>
+
+        <h3>Sigurnosni kod</h3>
+        <p id="sigurnosnoPitanje" aria-live="polite">Učitavanje sigurnosnog koda...</p>
+        <label for="odgovorKoda">Prepišite odgovor:</label>
+        <input type="text" id="odgovorKoda" inputmode="numeric" autocomplete="off" required>
+        <input type="hidden" id="izazovId">
+        <button type="button" id="osveziKod">Novi sigurnosni kod</button>
+        <br><br>
+
+        <button type="submit" id="registruj">Registruj se</button>
+        <p id="porukaRegistracije" aria-live="polite"></p>
+    </form>
+
+    <p><a href="/index.html">Nazad na početnu</a></p>
+
+    <script>
+        const nickInput = document.getElementById("nick");
+        const proveriDugme = document.getElementById("proveriNick");
+        const porukaNick = document.getElementById("porukaNick");
+        const forma = document.getElementById("registracijaForma");
+        const lozinkaInput = document.getElementById("lozinka");
+        const porukaRegistracije = document.getElementById("porukaRegistracije");
+
+        let proverenNick = "";
+
+        async function pripremiSigurnosniKod() {
+            const odgovor = await fetch("/api/registracija/priprema", { method: "POST" });
+            const podatak = await odgovor.json();
+            if (!odgovor.ok) throw new Error(podatak.poruka || "Ne mogu da učitam sigurnosni kod.");
+
+            document.getElementById("sigurnosnoPitanje").textContent = podatak.sigurnosniKod.pitanje;
+            document.getElementById("izazovId").value = podatak.sigurnosniKod.id;
+            document.getElementById("odgovorKoda").value = "";
+            return podatak.generisanaLozinka;
+        }
+
+        proveriDugme.addEventListener("click", async () => {
+            const nick = nickInput.value.trim();
+            porukaNick.textContent = "Proveravam nadimak...";
+            forma.hidden = true;
+            proverenNick = "";
+
+            try {
+                const odgovor = await fetch("/api/nick/provera?nick=" + encodeURIComponent(nick), { cache: "no-store" });
+                const podatak = await odgovor.json();
+
+                if (!odgovor.ok || !podatak.slobodan) {
+                    porukaNick.textContent = podatak.poruka || "Nadimak nije dostupan.";
+                    return;
+                }
+
+                porukaNick.textContent = "Nadimak je slobodan. Popunite podatke ispod.";
+                proverenNick = nick;
+                const generisanaLozinka = await pripremiSigurnosniKod();
+                lozinkaInput.value = generisanaLozinka;
+                forma.hidden = false;
+            } catch (greska) {
+                porukaNick.textContent = greska.message || "Došlo je do greške. Pokušajte ponovo.";
+            }
+        });
+
+        document.getElementById("novaLozinka").addEventListener("click", async () => {
+            try {
+                const nova = await pripremiSigurnosniKod();
+                lozinkaInput.value = nova;
+            } catch (greska) {
+                porukaRegistracije.textContent = greska.message;
+            }
+        });
+
+        document.getElementById("osveziKod").addEventListener("click", async () => {
+            try {
+                await pripremiSigurnosniKod();
+            } catch (greska) {
+                porukaRegistracije.textContent = greska.message;
+            }
+        });
+
+        document.getElementById("prikaziLozinku").addEventListener("click", () => {
+            lozinkaInput.type = lozinkaInput.type === "password" ? "text" : "password";
+        });
+
+        nickInput.addEventListener("input", () => {
+            if (nickInput.value.trim() !== proverenNick) {
+                forma.hidden = true;
+                proverenNick = "";
+                porukaNick.textContent = "Ponovo proverite dostupnost novog nadimka.";
+            }
+        });
+
+        forma.addEventListener("submit", async (event) => {
+            event.preventDefault();
+            porukaRegistracije.textContent = "";
+
+            if (!proverenNick || nickInput.value.trim() !== proverenNick) {
+                porukaRegistracije.textContent = "Prvo proverite dostupnost nadimka.";
+                return;
+            }
+
+            const dugme = document.getElementById("registruj");
+            dugme.disabled = true;
+
+            const telo = {
+                nick: proverenNick,
+                ime: document.getElementById("ime").value.trim(),
+                lozinka: lozinkaInput.value,
+                pol: document.getElementById("pol").value,
+                datumRodjenja: document.getElementById("datumRodjenja").value,
+                drzava: document.getElementById("drzava").value,
+                oSebi: document.getElementById("oSebi").value,
+                izazovId: document.getElementById("izazovId").value,
+                odgovorKoda: document.getElementById("odgovorKoda").value.trim()
+            };
+
+            try {
+                const odgovor = await fetch("/api/registracija", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(telo)
+                });
+                const podatak = await odgovor.json();
+
+                if (!odgovor.ok) {
+                    porukaRegistracije.textContent = podatak.poruka || "Registracija nije uspela.";
+                    if (odgovor.status === 400 && /sigurnosni/i.test(podatak.poruka || "")) {
+                        await pripremiSigurnosniKod();
+                    }
+                    return;
+                }
+
+                porukaRegistracije.textContent = podatak.poruka;
+                forma.reset();
+                forma.hidden = true;
+                nickInput.disabled = true;
+                proveriDugme.disabled = true;
+                porukaNick.textContent = "Nadimak: " + proverenNick;
+                proverenNick = "";
+            } catch (greska) {
+                porukaRegistracije.textContent = "Greška u komunikaciji sa serverom. Pokušajte ponovo.";
+            } finally {
+                dugme.disabled = false;
+            }
+        });
+    </script>
 </body>
-
 </html>
