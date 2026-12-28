@@ -376,7 +376,7 @@ app.post("/api/prijava", async (req, res) => {
             return res.status(400).json({ poruka: "Unesite nick ili ID i lozinku." });
         }
 
-        const moguciId = /^\\d+$/.test(identifikator) && Number.isSafeInteger(Number(identifikator))
+        const moguciId = /^\d+$/.test(identifikator) && Number.isSafeInteger(Number(identifikator))
             ? Number(identifikator)
             : -1;
 
