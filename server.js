@@ -364,6 +364,7 @@ function postaviKolacicSesije(res, token, maxAge) {
 app.post("/api/prijava", async (req, res) => {
     const ukupnoStart = Date.now();
     const vremena = {};
+    let formatLozinke = "nepoznat";
     try {
         let t = Date.now();
         await pripremiBazu();
@@ -395,6 +396,7 @@ app.post("/api/prijava", async (req, res) => {
         const korisnik = rezultat.rows[0];
         t = Date.now();
         const stariBcryptHash = /^\$2[aby]\$/.test(String(korisnik.lozinka_hash || ""));
+        formatLozinke = stariBcryptHash ? "bcrypt-stari" : "pbkdf2";
         const ispravnaLozinka = await proveriLozinku(lozinka, korisnik.lozinka_hash);
         vremena.proveraLozinke = Date.now() - t;
         if (!ispravnaLozinka) {
@@ -404,11 +406,14 @@ app.post("/api/prijava", async (req, res) => {
 
         // Nakon prve uspešne prijave stari bcrypt hash zamenjujemo bržim asinhronim PBKDF2 formatom.
         if (stariBcryptHash) {
+            t = Date.now();
             const noviHash = await hashLozinke(lozinka);
             await getDb().execute({
                 sql: "UPDATE korisnici SET lozinka_hash = ? WHERE id = ?",
                 args: [noviHash, Number(korisnik.id)]
             });
+            vremena.migracijaLozinke = Date.now() - t;
+            formatLozinke = "pbkdf2-migriran";
         }
 
         const token = crypto.randomBytes(32).toString("hex");
@@ -424,6 +429,7 @@ app.post("/api/prijava", async (req, res) => {
 
         postaviKolacicSesije(res, token, 7 * 24 * 60 * 60);
         vremena.ukupno = Date.now() - ukupnoStart;
+        vremena.formatLozinke = formatLozinke;
         res.setHeader("Server-Timing",
             `db-user;dur=${vremena.upitKorisnika}, password-check;dur=${vremena.proveraLozinke}, db-session;dur=${vremena.upisSesije}`);
         console.log("Vremena prijave (ms):", vremena);
