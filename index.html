@@ -176,7 +176,7 @@
                 const odgovor = await fetch("/api/me", { cache: "no-store" });
                 if (!odgovor.ok) return;
                 const podatak = await odgovor.json();
-                if (podatak.prijavljen) prikaziKorisnika(podatak.korisnik);
+                if (podatak.prijavljen) window.location.replace("/pocetna.html");
             } catch (greska) { console.error("Provera prijave:", greska); }
         }
 
@@ -200,8 +200,7 @@
                     return;
                 }
                 porukaPrijave.textContent = podatak.poruka;
-                prikaziKorisnika(podatak.korisnik);
-                document.getElementById("loginLozinka").value = "";
+                window.location.href = "/pocetna.html";
             } catch (greska) {
                 porukaPrijave.textContent = "Greška u komunikaciji sa serverom.";
             } finally { dugme.disabled = false; }
