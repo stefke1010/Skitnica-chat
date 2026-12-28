@@ -63,6 +63,16 @@ async function pripremiBazu() {
                 istice INTEGER NOT NULL
             )
         `);
+
+        await baza.execute(`
+            CREATE TABLE IF NOT EXISTS sesije (
+                token_hash TEXT PRIMARY KEY,
+                korisnik_id INTEGER NOT NULL,
+                istice INTEGER NOT NULL,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY (korisnik_id) REFERENCES korisnici(id) ON DELETE CASCADE
+            )
+        `);
     })().catch((greska) => {
         schemaReady = null;
         throw greska;
@@ -265,6 +275,133 @@ app.post("/api/registracija", async (req, res) => {
             return res.status(409).json({ poruka: "Taj nadimak je već zauzet." });
         }
         return res.status(500).json({ poruka: "Registracija trenutno nije uspela. Pokušajte ponovo kasnije." });
+    }
+});
+
+function hashSesije(token) {
+    return crypto.createHash("sha256").update(String(token)).digest("hex");
+}
+
+function procitajKolacice(req) {
+    const zaglavlje = req.headers.cookie || "";
+    const kolacici = {};
+    for (const deo of zaglavlje.split(";")) {
+        const indeks = deo.indexOf("=");
+        if (indeks < 0) continue;
+        const ime = deo.slice(0, indeks).trim();
+        const vrednost = deo.slice(indeks + 1).trim();
+        try { kolacici[ime] = decodeURIComponent(vrednost); } catch (_) {}
+    }
+    return kolacici;
+}
+
+function postaviKolacicSesije(res, token, maxAge) {
+    const delovi = [
+        "skitnica_sesija=" + encodeURIComponent(token),
+        "Path=/",
+        "HttpOnly",
+        "Secure",
+        "SameSite=Lax",
+        "Max-Age=" + maxAge
+    ];
+    res.setHeader("Set-Cookie", delovi.join("; "));
+}
+
+app.post("/api/prijava", async (req, res) => {
+    try {
+        await pripremiBazu();
+
+        const nick = normalizujNick(req.body.nick);
+        const lozinka = String(req.body.lozinka || "");
+
+        if (!nick || !lozinka || lozinka.length > 72) {
+            return res.status(400).json({ poruka: "Unesite nadimak i lozinku." });
+        }
+
+        const rezultat = await getDb().execute({
+            sql: "SELECT id, nick, ime, lozinka_hash FROM korisnici WHERE nick_key = ? LIMIT 1",
+            args: [nick.toLocaleLowerCase("sr")]
+        });
+
+        if (!rezultat.rows.length) {
+            return res.status(401).json({ poruka: "Nadimak ili lozinka nisu ispravni." });
+        }
+
+        const korisnik = rezultat.rows[0];
+        const ispravnaLozinka = await bcrypt.compare(lozinka, korisnik.lozinka_hash);
+        if (!ispravnaLozinka) {
+            return res.status(401).json({ poruka: "Nadimak ili lozinka nisu ispravni." });
+        }
+
+        const token = crypto.randomBytes(32).toString("hex");
+        const tokenHash = hashSesije(token);
+        const istice = Math.floor(Date.now() / 1000) + 7 * 24 * 60 * 60;
+
+        await getDb().execute({
+            sql: "INSERT INTO sesije (token_hash, korisnik_id, istice) VALUES (?, ?, ?)",
+            args: [tokenHash, Number(korisnik.id), istice]
+        });
+
+        postaviKolacicSesije(res, token, 7 * 24 * 60 * 60);
+        return res.json({
+            uspesno: true,
+            poruka: "Uspešno ste prijavljeni.",
+            korisnik: { id: Number(korisnik.id), nick: korisnik.nick, ime: korisnik.ime }
+        });
+    } catch (greska) {
+        console.error("Prijava:", greska);
+        return res.status(500).json({ poruka: "Prijava trenutno nije uspela." });
+    }
+});
+
+app.get("/api/me", async (req, res) => {
+    try {
+        await pripremiBazu();
+        const token = procitajKolacice(req).skitnica_sesija;
+        if (!token || token.length > 200) {
+            return res.status(401).json({ prijavljen: false });
+        }
+
+        const rezultat = await getDb().execute({
+            sql: `SELECT k.id, k.nick, k.ime, s.istice
+                  FROM sesije s
+                  JOIN korisnici k ON k.id = s.korisnik_id
+                  WHERE s.token_hash = ? LIMIT 1`,
+            args: [hashSesije(token)]
+        });
+
+        if (!rezultat.rows.length || Number(rezultat.rows[0].istice) < Math.floor(Date.now() / 1000)) {
+            await getDb().execute({ sql: "DELETE FROM sesije WHERE token_hash = ?", args: [hashSesije(token)] });
+            postaviKolacicSesije(res, "", 0);
+            return res.status(401).json({ prijavljen: false });
+        }
+
+        const korisnik = rezultat.rows[0];
+        return res.json({
+            prijavljen: true,
+            korisnik: { id: Number(korisnik.id), nick: korisnik.nick, ime: korisnik.ime }
+        });
+    } catch (greska) {
+        console.error("Provera sesije:", greska);
+        return res.status(500).json({ poruka: "Provera prijave trenutno nije uspela." });
+    }
+});
+
+app.post("/api/odjava", async (req, res) => {
+    try {
+        await pripremiBazu();
+        const token = procitajKolacice(req).skitnica_sesija;
+        if (token && token.length <= 200) {
+            await getDb().execute({
+                sql: "DELETE FROM sesije WHERE token_hash = ?",
+                args: [hashSesije(token)]
+            });
+        }
+        postaviKolacicSesije(res, "", 0);
+        return res.json({ uspesno: true, poruka: "Uspešno ste se odjavili." });
+    } catch (greska) {
+        console.error("Odjava:", greska);
+        return res.status(500).json({ poruka: "Odjava trenutno nije uspela." });
     }
 });
 
