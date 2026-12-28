@@ -60,17 +60,23 @@
 
     <br>
 
-    <span>Nick ili ID</span>
+    <form id="loginForma">
+        <label for="loginNick">Nick ili ID</label>
+        <input type="text" id="loginNick" name="nick" autocomplete="username" required>
 
-    <input type="text">
+        <label for="loginLozinka">Password</label>
+        <input type="password" id="loginLozinka" name="lozinka" autocomplete="current-password" required>
 
-    <span>Password</span>
+        <br>
+        <br>
+        [ <button class="ulaz" id="ulazDugme" type="submit">Ulaz</button> - <a class="reg" href="registracija.html">Registracija</a> ]
+        <p id="porukaPrijave" aria-live="polite"></p>
+    </form>
 
-    <input type="password">
-
-    <br>
-    <br>
-    [ <button class="ulaz" type="sumbit">Ulaz</button> - <a class="reg" href="registracija.html">Registracija</a> ]
+    <div id="korisnikPrijavljen" hidden>
+        <p id="dobrodoslica"></p>
+        <button type="button" id="odjavaDugme">Odjavi se</button>
+    </div>
 
     <br>
 
@@ -208,6 +214,71 @@
             }
         }
 
+        const loginForma = document.getElementById("loginForma");
+        const porukaPrijave = document.getElementById("porukaPrijave");
+        const korisnikPrijavljen = document.getElementById("korisnikPrijavljen");
+        const dobrodoslica = document.getElementById("dobrodoslica");
+
+        function prikaziKorisnika(korisnik) {
+            loginForma.hidden = true;
+            korisnikPrijavljen.hidden = false;
+            dobrodoslica.textContent = "Dobrodošao/la, " + korisnik.nick + "!";
+        }
+
+        async function proveriPrijavu() {
+            try {
+                const odgovor = await fetch("/api/me", { cache: "no-store" });
+                if (!odgovor.ok) return;
+                const podatak = await odgovor.json();
+                if (podatak.prijavljen) prikaziKorisnika(podatak.korisnik);
+            } catch (greska) {
+                console.error("Provera prijave:", greska);
+            }
+        }
+
+        loginForma.addEventListener("submit", async (event) => {
+            event.preventDefault();
+            const dugme = document.getElementById("ulazDugme");
+            dugme.disabled = true;
+            porukaPrijave.textContent = "Prijavljivanje...";
+
+            try {
+                const odgovor = await fetch("/api/prijava", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        nick: document.getElementById("loginNick").value.trim(),
+                        lozinka: document.getElementById("loginLozinka").value
+                    })
+                });
+                const podatak = await odgovor.json();
+                if (!odgovor.ok) {
+                    porukaPrijave.textContent = podatak.poruka || "Prijava nije uspela.";
+                    return;
+                }
+                porukaPrijave.textContent = podatak.poruka;
+                prikaziKorisnika(podatak.korisnik);
+                document.getElementById("loginLozinka").value = "";
+            } catch (greska) {
+                porukaPrijave.textContent = "Greška u komunikaciji sa serverom.";
+            } finally {
+                dugme.disabled = false;
+            }
+        });
+
+        document.getElementById("odjavaDugme").addEventListener("click", async () => {
+            try {
+                const odgovor = await fetch("/api/odjava", { method: "POST" });
+                const podatak = await odgovor.json();
+                korisnikPrijavljen.hidden = true;
+                loginForma.hidden = false;
+                porukaPrijave.textContent = podatak.poruka || "Odjavljeni ste.";
+            } catch (greska) {
+                porukaPrijave.textContent = "Odjava trenutno nije uspela.";
+            }
+        });
+
+        proveriPrijavu();
         promeniMarqueeTekst();
         promeniRandomEmbed();
     </script>
