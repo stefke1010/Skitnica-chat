@@ -1,6 +1,8 @@
 const express = require("express");
 const crypto = require("crypto");
 const bcrypt = require("bcryptjs");
+const { promisify } = require("util");
+const pbkdf2Async = promisify(crypto.pbkdf2);
 const { createClient } = require("@libsql/client/web");
 
 const app = express();
@@ -267,7 +269,7 @@ app.post("/api/registracija", async (req, res) => {
             return res.status(409).json({ poruka: "Taj nadimak je u međuvremenu zauzet. Izaberite drugi." });
         }
 
-        const lozinkaHash = await bcrypt.hash(lozinka, 12);
+        const lozinkaHash = await hashLozinke(lozinka);
         const rezultatRegistracije = await baza.execute({
             sql: `INSERT INTO korisnici
                 (nick, nick_key, ime, lozinka_hash, pol, datum_rodjenja, drzava, o_sebi)
@@ -291,6 +293,44 @@ app.post("/api/registracija", async (req, res) => {
         return res.status(500).json({ poruka: "Registracija trenutno nije uspela. Pokušajte ponovo kasnije." });
     }
 });
+
+const PBKDF2_ITERACIJE = 600000;
+const PBKDF2_DUZINA = 32;
+
+async function hashLozinke(lozinka) {
+    const salt = crypto.randomBytes(16);
+    const izvedeni = await pbkdf2Async(lozinka, salt, PBKDF2_ITERACIJE, PBKDF2_DUZINA, "sha256");
+    return [
+        "pbkdf2",
+        "sha256",
+        PBKDF2_ITERACIJE,
+        salt.toString("hex"),
+        izvedeni.toString("hex")
+    ].join("$");
+}
+
+async function proveriLozinku(lozinka, sacuvaniHash) {
+    const delovi = String(sacuvaniHash || "").split("$");
+
+    if (delovi.length === 5 && delovi[0] === "pbkdf2" && delovi[1] === "sha256") {
+        const iteracije = Number(delovi[2]);
+        if (!Number.isInteger(iteracije) || iteracije < 100000 || iteracije > 1000000) return false;
+
+        const salt = Buffer.from(delovi[3], "hex");
+        const ocekivani = Buffer.from(delovi[4], "hex");
+        if (salt.length !== 16 || ocekivani.length !== PBKDF2_DUZINA) return false;
+
+        const izvedeni = await pbkdf2Async(lozinka, salt, iteracije, ocekivani.length, "sha256");
+        return crypto.timingSafeEqual(izvedeni, ocekivani);
+    }
+
+    // Postojeći bcrypt nalozi se podržavaju i automatski migriraju pri uspešnoj prijavi.
+    if (/^\\$2[aby]\\$/.test(String(sacuvaniHash || ""))) {
+        return bcrypt.compare(lozinka, sacuvaniHash);
+    }
+
+    return false;
+}
 
 function hashSesije(token) {
     return crypto.createHash("sha256").update(String(token)).digest("hex");
@@ -354,11 +394,21 @@ app.post("/api/prijava", async (req, res) => {
 
         const korisnik = rezultat.rows[0];
         t = Date.now();
-        const ispravnaLozinka = await bcrypt.compare(lozinka, korisnik.lozinka_hash);
+        const stariBcryptHash = /^\\$2[aby]\\$/.test(String(korisnik.lozinka_hash || ""));
+        const ispravnaLozinka = await proveriLozinku(lozinka, korisnik.lozinka_hash);
         vremena.proveraLozinke = Date.now() - t;
         if (!ispravnaLozinka) {
-            res.setHeader("Server-Timing", `db-user;dur=${vremena.upitKorisnika}, bcrypt;dur=${vremena.proveraLozinke}`);
+            res.setHeader("Server-Timing", `db-user;dur=${vremena.upitKorisnika}, password-check;dur=${vremena.proveraLozinke}`);
             return res.status(401).json({ poruka: "Nadimak ili lozinka nisu ispravni." });
+        }
+
+        // Nakon prve uspešne prijave stari bcrypt hash zamenjujemo bržim asinhronim PBKDF2 formatom.
+        if (stariBcryptHash) {
+            const noviHash = await hashLozinke(lozinka);
+            await getDb().execute({
+                sql: "UPDATE korisnici SET lozinka_hash = ? WHERE id = ?",
+                args: [noviHash, Number(korisnik.id)]
+            });
         }
 
         const token = crypto.randomBytes(32).toString("hex");
@@ -375,7 +425,7 @@ app.post("/api/prijava", async (req, res) => {
         postaviKolacicSesije(res, token, 7 * 24 * 60 * 60);
         vremena.ukupno = Date.now() - ukupnoStart;
         res.setHeader("Server-Timing",
-            `db-user;dur=${vremena.upitKorisnika}, bcrypt;dur=${vremena.proveraLozinke}, db-session;dur=${vremena.upisSesije}`);
+            `db-user;dur=${vremena.upitKorisnika}, password-check;dur=${vremena.proveraLozinke}, db-session;dur=${vremena.upisSesije}`);
         console.log("Vremena prijave (ms):", vremena);
 
         return res.json({
