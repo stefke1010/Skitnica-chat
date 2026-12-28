@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="sr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#ff75b7">
+    <title>Početna | Skitnica-chat</title>
+    <link rel="stylesheet" href="stil.css">
+</head>
+<body class="pocetna-strana">
+    <header class="glavno-zaglavlje">
+        <a class="brend" href="/" aria-label="Skitnica-chat početna">
+            <span class="brend-ikona">♥</span>
+            <span class="brend-naziv">Skitnica<span>-chat</span></span>
+        </a>
+        <div class="zaglavlje-poruka">Zabava svaki dan! Svi ste dobrodošli.</div>
+        <div class="zastave" aria-label="Dobrodošli iz regiona">
+            <img src="galerija/zastave/srbija.png" alt="Srbija">
+            <img src="galerija/zastave/bosna.png" alt="Bosna i Hercegovina">
+            <img src="galerija/zastave/cg.png" alt="Crna Gora">
+            <img src="galerija/zastave/hrvatska.png" alt="Hrvatska">
+        </div>
+    </header>
+
+    <main class="sadrzaj">
+        <section class="hero-panel">
+            <div class="hero-tekst">
+                <span class="mali-naslov">♥ MESTO ZA DOBRO DRUŽENJE ♥</span>
+                <h1>Upoznaj nove ljude,<br><span>započni razgovor!</span></h1>
+                <p>Navrati, opusti se i pronađi društvo za razgovor, smeh i svakodnevnu zabavu.</p>
+                <div class="hero-ukrasi" aria-hidden="true">✦　♫　♥　✧</div>
+            </div>
+
+            <div class="login-kartica">
+                <div class="login-naslov">
+                    <span class="login-ikona">♥</span>
+                    <div>
+                        <h2>Dobro došao/la!</h2>
+                        <p>Uspešno si prijavljen/a na Skitnica-chat</p>
+                    </div>
+                </div>
+                <div id="profilKorisnika" hidden>
+                    <p><strong>Nick:</strong> <span id="mojNick"></span></p>
+                    <p><strong>Korisnički ID:</strong> <span id="mojId"></span></p>
+                    <button class="ulaz" type="button" id="odjavaDugme">Odjavi se</button>
+                </div>
+                <p id="ucitavanjeProfila" aria-live="polite">Učitavanje naloga...</p>
+            </div>
+        </section>
+
+        <div class="traka-dobrodoslice"><span>✦</span> <marquee id="random-marquee" behavior="alternate">Dobrodošli!</marquee> <span>♥</span></div>
+
+        <section class="sekcija">
+            <div class="sekcija-naslov">
+                <div><span class="mali-naslov">UVEK IMA NEŠTO ZANIMLJIVO</span><h2>Dobrodošao na Skitnica-chat</h2></div>
+                <span class="naslov-srce">♡</span>
+            </div>
+            <div class="info-mreza">
+                <article class="info-kartica kartica-roze">
+                    <span class="kartica-ikona">💬</span>
+                    <h3>Ćaskanje i druženje</h3>
+                    <p>Upoznaj ljude iz Srbije, Bosne i Hercegovine, Crne Gore i Hrvatske.</p>
+                </article>
+                <article class="info-kartica kartica-ljubicasta">
+                    <span class="kartica-ikona">🎵</span>
+                    <h3>Muzika i zabava</h3>
+                    <p>Uživaj u sadržaju koji se prikazuje na početnoj stranici.</p>
+                </article>
+                <article class="info-kartica kartica-zuta">
+                    <span class="kartica-ikona">⭐</span>
+                    <h3>Pravila zajednice</h3>
+                    <p>Pre druženja pogledaj pravila i pomogni da zajednica ostane prijatna.</p>
+                    <a href="pravila.html">Pročitaj pravila →</a>
+                </article>
+            </div>
+        </section>
+
+        <section class="sekcija zabava-sekcija">
+            <div class="sekcija-naslov">
+                <div><span class="mali-naslov">MALO MUZIKE I POZITIVE</span><h2>Trenutak za zabavu</h2></div>
+                <span class="naslov-srce">♫</span>
+            </div>
+            <div id="random-embed" class="embed-kartica" aria-live="polite"></div>
+        </section>
+
+        <section class="donja-traka">
+            <div><span>♥</span><strong>Skitnica-chat</strong><p>Druženje bez granica.</p></div>
+            <a class="pravila" href="pravila.html">Pravila chata</a>
+        </section>
+    </main>
+    <footer>© <span id="godina"></span> Skitnica-chat · Lepo se druži i poštuj druge. ✦</footer>
+
+    <script>
+        function kreirajEmbedUrl(url) {
+            try {
+                const link = new URL(url, window.location.href);
+                const host = link.hostname.replace(/^www\./, "");
+                if (host === "youtu.be") return "https://www.youtube-nocookie.com/embed/" + link.pathname.slice(1);
+                if (host === "youtube.com" || host === "m.youtube.com") {
+                    const videoId = link.pathname.startsWith("/embed/") ? link.pathname.split("/")[2] : link.searchParams.get("v");
+                    if (videoId) return "https://www.youtube-nocookie.com/embed/" + videoId;
+                }
+                if (host === "vimeo.com" && /^\/\d+/.test(link.pathname)) return "https://player.vimeo.com/video/" + link.pathname.split("/")[1];
+                return link.href;
+            } catch (greska) { return url; }
+        }
+
+        async function promeniRandomEmbed() {
+            const kontejner = document.getElementById("random-embed");
+            try {
+                const odgovor = await fetch("marquee.json", { cache: "no-store" });
+                if (!odgovor.ok) throw new Error("Marquee JSON nije pronađen");
+                const podatak = await odgovor.json();
+                const embedovi = podatak.embeds;
+                if (!Array.isArray(embedovi) || embedovi.length === 0) {
+                    kontejner.textContent = "Muzički sadržaj trenutno nije dostupan.";
+                    return;
+                }
+                const prosliIndeks = Number(sessionStorage.getItem("embedIndex"));
+                let noviIndeks = 0;
+                if (embedovi.length > 1) do { noviIndeks = Math.floor(Math.random() * embedovi.length); } while (noviIndeks === prosliIndeks);
+                sessionStorage.setItem("embedIndex", String(noviIndeks));
+                kontejner.replaceChildren();
+                const stavka = embedovi[noviIndeks];
+                if (typeof stavka.embed === "string" && stavka.embed.trim()) {
+                    kontejner.innerHTML = stavka.embed;
+                    return;
+                }
+                if (typeof stavka.url !== "string" || !stavka.url.trim()) return;
+                const iframe = document.createElement("iframe");
+                iframe.src = kreirajEmbedUrl(stavka.url);
+                iframe.title = stavka.title || "Ugrađeni sadržaj";
+                iframe.loading = "lazy";
+                iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
+                iframe.allowFullscreen = true;
+                kontejner.appendChild(iframe);
+            } catch (greska) { console.error(greska); }
+        }
+
+        async function promeniMarqueeTekst() {
+            const marquee = document.getElementById("random-marquee");
+            try {
+                const odgovor = await fetch("marquee.json", { cache: "no-store" });
+                if (!odgovor.ok) throw new Error("Marquee JSON nije pronađen");
+                const podatak = await odgovor.json();
+                const poruke = podatak.marquee;
+                if (!Array.isArray(poruke) || poruke.length === 0) return;
+                const prosliIndeks = Number(sessionStorage.getItem("marqueeIndex"));
+                let noviIndeks = 0;
+                if (poruke.length > 1) do { noviIndeks = Math.floor(Math.random() * poruke.length); } while (noviIndeks === prosliIndeks);
+                marquee.textContent = poruke[noviIndeks];
+                sessionStorage.setItem("marqueeIndex", String(noviIndeks));
+            } catch (greska) { console.error(greska); }
+        }
+
+        async function ucitajProfil() {
+            const profil = document.getElementById("profilKorisnika");
+            const status = document.getElementById("ucitavanjeProfila");
+            try {
+                const odgovor = await fetch("/api/me", { cache: "no-store" });
+                if (!odgovor.ok) {
+                    window.location.replace("/index.html");
+                    return;
+                }
+                const podatak = await odgovor.json();
+                if (!podatak.prijavljen) {
+                    window.location.replace("/index.html");
+                    return;
+                }
+                document.getElementById("mojNick").textContent = podatak.korisnik.nick;
+                document.getElementById("mojId").textContent = podatak.korisnik.id;
+                status.hidden = true;
+                profil.hidden = false;
+            } catch (greska) {
+                status.textContent = "Nije moguće učitati nalog. Osveži stranicu.";
+                console.error("Učitavanje profila:", greska);
+            }
+        }
+
+        document.getElementById("odjavaDugme").addEventListener("click", async () => {
+            const dugme = document.getElementById("odjavaDugme");
+            dugme.disabled = true;
+            try {
+                const odgovor = await fetch("/api/odjava", { method: "POST" });
+                if (!odgovor.ok) throw new Error("Odjava nije uspela.");
+                window.location.replace("/index.html");
+            } catch (greska) {
+                dugme.disabled = false;
+                document.getElementById("ucitavanjeProfila").hidden = false;
+                document.getElementById("ucitavanjeProfila").textContent = "Odjava trenutno nije uspela.";
+            }
+        });
+
+        document.getElementById("godina").textContent = new Date().getFullYear();
+        ucitajProfil();
+        promeniMarqueeTekst();
+        promeniRandomEmbed();
+    </script>
+</body>
+</html>
